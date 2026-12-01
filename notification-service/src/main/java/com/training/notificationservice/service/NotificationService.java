@@ -21,7 +21,7 @@ public class NotificationService {
     private final NotificationMapper notificationMapper;
     private final EmailService emailService;
 
-    @Transactional
+
     public NotificationResponse create(NotificationCreateRequest request) {
 
         Notification notification = notificationMapper.toEntity(request);
@@ -37,16 +37,15 @@ public class NotificationService {
         Optional<Notification> notification = notificationRepository.findById(id);
 
         if (notification.isEmpty()) {
-            throw new EntityNotFoundException(
-                    "Запись не найдена с id: " + id
-            );
+            throw new EntityNotFoundException("Запись не найдена с id: " + id);
         }
 
         Notification foundNotification = notification.get();
 
         return notificationMapper.toResponse(foundNotification);
     }
-    public void sendEmail(String to,String subject,String message){
-        emailService.sendEmail(to,subject,message);
+
+    public void sendEmail(String to, String subject, String message) {
+        emailService.sendEmail(to, subject, message);
     }
 }

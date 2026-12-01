@@ -19,7 +19,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import com.training.authservice.dto.response.AdminNotificationRecipientResponse;
+import java.util.List;
 import java.time.LocalDateTime;
 import java.util.Set;
 import java.util.UUID;
@@ -62,6 +63,20 @@ public class AdminUserService {
                 : userAccountRepository.findAllByRole(role, pageable);
 
         return users.map(this::toSummary);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AdminNotificationRecipientResponse> getAdminRecipients() {
+        return userAccountRepository.findAllByRole(Role.ADMIN)
+                .stream()
+                .map(user -> new AdminNotificationRecipientResponse(
+                        user.getId(),
+                        user.getFirstName(),
+                        user.getLastName(),
+                        user.getEmail(),
+                        user.isEnabled()
+                ))
+                .toList();
     }
 
     @Transactional(readOnly = true)

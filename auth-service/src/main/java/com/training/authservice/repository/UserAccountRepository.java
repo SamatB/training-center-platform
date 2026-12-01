@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -22,6 +23,8 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, UUID> 
     Optional<UserAccount> findByEmailAndEnabledTrue(String email);
 
     Page<UserAccount> findAllByRole(Role role, Pageable pageable);
+
+    List<UserAccount> findAllByRole(Role role);
 
     long countByRole(Role role);
 
