@@ -1,4 +1,6 @@
 databaseChangeLog:
+  - logicalFilePath: target/classes/db/changelog/migrations/002-create-notifications-table.yaml
+
   - changeSet:
       id: 002-create-notifications-table
       author: student
