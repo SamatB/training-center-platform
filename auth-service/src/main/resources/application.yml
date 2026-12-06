@@ -40,3 +40,4 @@ app:
   kafka:
     topics:
       user-registered: user.registered
+      user-profile-updated: user.profile.updated

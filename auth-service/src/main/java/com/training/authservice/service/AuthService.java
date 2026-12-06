@@ -6,8 +6,10 @@ import com.training.authservice.dto.response.AuthResponse;
 import com.training.authservice.dto.response.ProfileUpdateResponse;
 import com.training.authservice.dto.response.UserAccountResponse;
 import com.training.authservice.entity.UserAccount;
+import com.training.authservice.event.UserProfileUpdatedEvent;
 import com.training.authservice.exception.EntityAlreadyExistsException;
 import com.training.authservice.exception.EntityNotFoundException;
+import com.training.authservice.kafka.UserEventProducer;
 import com.training.authservice.mapper.UserAccountMapper;
 import com.training.authservice.repository.UserAccountRepository;
 import com.training.authservice.security.JwtService;
@@ -32,8 +34,9 @@ public class AuthService {
     private final JwtService jwtService;
     private final UserAccountRepository userAccountRepository;
     private final UserAccountMapper mapper;
+    private final UserEventProducer userEventProducer;
 
-    public AuthResponse login(@Valid LoginRequest  request) {
+    public AuthResponse login(@Valid LoginRequest request) {
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.email(), request.password())
         );
@@ -72,13 +75,21 @@ public class AuthService {
 
         UserAccount savedUser = userAccountRepository.save(user);
 
-        String newAccessToken =
-                jwtService.generateAccessToken(savedUser);
 
         log.info(
                 "Профиль пользователя успешно обновлён: userId={}",
                 savedUser.getId()
         );
+
+        UserProfileUpdatedEvent event = new UserProfileUpdatedEvent(
+                savedUser.getId(),
+                savedUser.getFirstName(),
+                savedUser.getLastName(),
+                savedUser.getEmail()
+        );
+        userEventProducer.sendUserProfileUpdatedEvent(event);
+
+        String newAccessToken = jwtService.generateAccessToken(savedUser);
 
         return new ProfileUpdateResponse(
                 mapper.toResponse(savedUser),
