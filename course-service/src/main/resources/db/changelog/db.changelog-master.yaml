@@ -4,3 +4,6 @@ databaseChangeLog:
 
   - include:
       file: db/changelog/changeset-add-teacher-id.yaml
+
+  - include:
+      file: db/changelog/changeset-drop-teacher-name.yaml

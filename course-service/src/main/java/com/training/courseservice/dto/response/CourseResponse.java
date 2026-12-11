@@ -21,8 +21,6 @@ public class CourseResponse {
 
     private UUID teacherId;
 
-    private String teacherName;
-
     private Integer durationHours;
 
     private BigDecimal price;

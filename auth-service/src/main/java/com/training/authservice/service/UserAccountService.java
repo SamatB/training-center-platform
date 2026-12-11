@@ -66,6 +66,7 @@ public class UserAccountService {
                         "Пользователь с id " + userId + " не найден"
                 ));
 
+        log.info("Пользователь найден: {}", userAccount.getId());
 
         return userAccountMapper.toResponse(userAccount);
     }

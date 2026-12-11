@@ -29,6 +29,7 @@ public class UserRegisteredListener {
 
             return;
         }
+
         User user = User.builder()
                 .id(event.userId())
                 .firstName(event.firstName())

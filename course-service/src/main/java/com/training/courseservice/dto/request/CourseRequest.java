@@ -22,11 +22,6 @@ public class CourseRequest {
     @NotBlank(message = "Описание курса обязательно")
     private String description;
 
-    private UUID teacherId;
-
-    @NotBlank(message = "Имя преподавателя обязательно")
-    private String teacherName;
-
     @NotNull(message = "Продолжительность обязательна")
     @Min(value = 1, message = "Продолжительность должна быть больше 0")
     private Integer durationHours;
