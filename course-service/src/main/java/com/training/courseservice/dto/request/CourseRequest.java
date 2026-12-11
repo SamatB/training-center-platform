@@ -24,7 +24,7 @@ public class CourseRequest {
 
     private UUID teacherId;
 
-    @NotBlank(message = "Имя преподавателя обязательно")
+//    @NotBlank(message = "Имя преподавателя обязательно")
     private String teacherName;
 
     @NotNull(message = "Продолжительность обязательна")

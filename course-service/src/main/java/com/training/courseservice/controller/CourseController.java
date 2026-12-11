@@ -1,5 +1,6 @@
 package com.training.courseservice.controller;
 
+import com.training.courseservice.dto.request.AssignTeacherRequest;
 import com.training.courseservice.dto.request.CourseRequest;
 import com.training.courseservice.dto.response.CourseResponse;
 import com.training.courseservice.service.CourseService;
@@ -97,5 +98,15 @@ public class CourseController {
     public void deleteCourse(@PathVariable UUID id) {
         log.info("Получен запрос на удаление курса с id: {}", id);
         courseService.deleteCourse(id);
+    }
+
+    @PatchMapping("/{courseId}/teacher")
+    @Operation(summary = "Назначить преподавателя на курс")
+    public CourseResponse assignTeacher(
+            @PathVariable UUID courseId,
+            @Valid @RequestBody AssignTeacherRequest request
+    ) {
+        log.info("Получен запрос на назначение преподавателя id: {} на курс id: {}", request.teacherId(), courseId);
+        return courseService.assignTeacher(courseId, request.teacherId());
     }
 }

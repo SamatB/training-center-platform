@@ -4,6 +4,13 @@ spring:
     username: postgres
     password: postgres
 
+  cloud:
+    openfeign:
+      client:
+        config:
+          auth-service:
+            url: http://localhost:8085
+
 eureka:
   client:
     service-url:
