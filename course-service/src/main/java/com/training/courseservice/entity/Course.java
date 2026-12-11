@@ -29,9 +29,6 @@ public class Course {
     @Column(name = "teacher_id")
     private UUID teacherId;
 
-    @Column(name = "teacher_name", nullable = false, length = 255)
-    private String teacherName;
-
     @Column(name = "duration_hours")
     private Integer durationHours;
 

@@ -106,7 +106,6 @@ public class CourseController {
             @PathVariable UUID courseId,
             @Valid @RequestBody AssignTeacherRequest request
     ) {
-        log.info("Получен запрос на назначение преподавателя id: {} на курс id: {}", request.teacherId(), courseId);
         return courseService.assignTeacher(courseId, request.teacherId());
     }
 }

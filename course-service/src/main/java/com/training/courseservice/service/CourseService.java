@@ -110,8 +110,6 @@ public class CourseService {
 
         course.setTitle(request.getTitle());
         course.setDescription(request.getDescription());
-        course.setTeacherId(request.getTeacherId());
-        course.setTeacherName(request.getTeacherName());
         course.setDurationHours(request.getDurationHours());
         course.setPrice(request.getPrice());
         course.setActive(request.getActive());
@@ -144,6 +142,8 @@ public class CourseService {
     }
 
     public CourseResponse assignTeacher(UUID courseId, UUID teacherId) {
+        log.info("Получен запрос на назначение преподавателя id: {} на курс id: {}", teacherId, courseId);
+
         Course course = courseRepository.findById(courseId)
                 .orElseThrow(() -> new CourseNotFoundException("Курс с id " + courseId + " не найден"));
 

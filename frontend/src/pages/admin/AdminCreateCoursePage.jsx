@@ -1,51 +1,20 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { createCourse } from "../../api/courseApi";
-import { getUsers } from "../../api/adminUserApi";
+import {useEffect, useState} from "react";
+import {useNavigate} from "react-router-dom";
+import {createCourse} from "../../api/courseApi";
 
 function AdminCreateCoursePage() {
     const navigate = useNavigate();
 
-    const [teachers, setTeachers] = useState([]);
-
     const [formData, setFormData] = useState({
         title: "",
         description: "",
-        teacherId: "",
         durationHours: "",
         price: "",
         active: true
     });
 
     const [loading, setLoading] = useState(false);
-    const [teachersLoading, setTeachersLoading] = useState(true);
     const [error, setError] = useState("");
-
-    useEffect(() => {
-        loadTeachers();
-    }, []);
-
-    const loadTeachers = async () => {
-        try {
-            const data = await getUsers({
-                page: 0,
-                size: 100,
-                role: "TEACHER",
-                sortBy: "firstName",
-                direction: "asc"
-            });
-
-            setTeachers(data.content || []);
-        } catch (error) {
-            console.error(error);
-
-            setError(
-                "Не удалось загрузить список преподавателей"
-            );
-        } finally {
-            setTeachersLoading(false);
-        }
-    };
 
     const handleChange = (event) => {
         const {
@@ -70,22 +39,9 @@ function AdminCreateCoursePage() {
         setError("");
 
         try {
-            const selectedTeacher = teachers.find(
-                (teacher) => teacher.id === formData.teacherId
-            );
-
-            if (!selectedTeacher) {
-                setError("Выберите преподавателя");
-                setLoading(false);
-                return;
-            }
-
             await createCourse({
                 title: formData.title,
                 description: formData.description,
-                teacherId: selectedTeacher.id,
-                teacherName:
-                    `${selectedTeacher.firstName} ${selectedTeacher.lastName}`,
                 durationHours: Number(formData.durationHours),
                 price: Number(formData.price),
                 active: formData.active
@@ -144,40 +100,6 @@ function AdminCreateCoursePage() {
                             className="form-textarea"
                             required
                         />
-                    </div>
-
-                    <div className="form-group">
-                        <label htmlFor="teacherId">
-                            Преподаватель
-                        </label>
-
-                        <select
-                            id="teacherId"
-                            name="teacherId"
-                            value={formData.teacherId}
-                            onChange={handleChange}
-                            disabled={teachersLoading}
-                            required
-                            className="form-select"
-                        >
-                            <option value="">
-                                {teachersLoading
-                                    ? "Загрузка преподавателей..."
-                                    : "Выберите преподавателя"}
-                            </option>
-
-                            {teachers.map((teacher) => (
-                                <option
-                                    key={teacher.id}
-                                    value={teacher.id}
-                                >
-                                    {teacher.firstName}{" "}
-                                    {teacher.lastName}
-                                    {" — "}
-                                    {teacher.email}
-                                </option>
-                            ))}
-                        </select>
                     </div>
 
                     <div className="form-group">
@@ -244,13 +166,6 @@ function AdminCreateCoursePage() {
                         </span>
                     </label>
 
-                    {teachers.length === 0 && !teachersLoading && (
-                        <div className="auth-error">
-                            В системе нет пользователей
-                            с ролью TEACHER
-                        </div>
-                    )}
-
                     {error && (
                         <div className="auth-error">
                             {error}
@@ -261,11 +176,7 @@ function AdminCreateCoursePage() {
                         <button
                             type="submit"
                             className="primary-button"
-                            disabled={
-                                loading
-                                || teachersLoading
-                                || teachers.length === 0
-                            }
+                            disabled={loading}
                         >
                             {loading
                                 ? "Создание..."
