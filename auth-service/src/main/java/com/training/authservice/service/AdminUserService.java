@@ -9,7 +9,9 @@ import com.training.authservice.dto.response.UserSummaryResponse;
 import com.training.authservice.entity.Role;
 import com.training.authservice.entity.UserAccount;
 import com.training.authservice.exception.EntityNotFoundException;
+import com.training.authservice.kafka.UserEventProducer;
 import com.training.authservice.repository.UserAccountRepository;
+import com.training.authservice.event.UserDeletedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -33,6 +35,8 @@ public class AdminUserService {
     private static final Set<String> ALLOWED_SORT_FIELDS = Set.of("email", "createdAt", "role", "firstName", "lastName");
 
     private final UserAccountRepository userAccountRepository;
+
+    private final UserEventProducer userEventProducer;
 
     @Transactional
     public UserRoleResponse changeRole(UUID userId, ChangeUserRoleRequest request) {
@@ -58,25 +62,14 @@ public class AdminUserService {
         Sort.Direction sortDirection = "asc".equalsIgnoreCase(direction) ? Sort.Direction.ASC : Sort.Direction.DESC;
         Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by(sortDirection, safeSortBy));
 
-        Page<UserAccount> users = role == null
-                ? userAccountRepository.findAll(pageable)
-                : userAccountRepository.findAllByRole(role, pageable);
+        Page<UserAccount> users = role == null ? userAccountRepository.findAll(pageable) : userAccountRepository.findAllByRole(role, pageable);
 
         return users.map(this::toSummary);
     }
 
     @Transactional(readOnly = true)
     public List<AdminNotificationRecipientResponse> getAdminRecipients() {
-        return userAccountRepository.findAllByRole(Role.ADMIN)
-                .stream()
-                .map(user -> new AdminNotificationRecipientResponse(
-                        user.getId(),
-                        user.getFirstName(),
-                        user.getLastName(),
-                        user.getEmail(),
-                        user.isEnabled()
-                ))
-                .toList();
+        return userAccountRepository.findAllByRole(Role.ADMIN).stream().map(user -> new AdminNotificationRecipientResponse(user.getId(), user.getFirstName(), user.getLastName(), user.getEmail(), user.isEnabled())).toList();
     }
 
     @Transactional(readOnly = true)
@@ -95,17 +88,31 @@ public class AdminUserService {
             throw new IllegalArgumentException("Администратор не может удалить собственную учётную запись через административный endpoint");
         }
 
+        UUID deletedId = target.getId();
+        Role deletedRole = target.getRole();
         userAccountRepository.delete(target);
-        log.info("Пользователь удалён администратором: userId={}, role={}", target.getId(), target.getRole());
+        log.info("Пользователь удалён администратором: userId={}, role={}", deletedId, deletedRole);
+        userEventProducer.sendUserDeletedEvent(new UserDeletedEvent(deletedId));
     }
 
     @Transactional
     public DeletedUsersResponse deleteAllStudents() {
-        long count = userAccountRepository.countByRole(Role.STUDENT);
+        List<UserAccount> students = userAccountRepository.findAllByRole(Role.STUDENT);
+        long count = students.size();
+
+        log.info("Начато массовое удаление пользователей STUDENT: count={}", count);
+
         if (count > 0) {
-            userAccountRepository.deleteAllByRole(Role.STUDENT);
+            userAccountRepository.deleteAll(students);
+
+            for (UserAccount student : students) {
+                UUID studentId = student.getId();
+                log.info("Удалён пользователь id: {}", studentId);
+                userEventProducer.sendUserDeletedEvent(new UserDeletedEvent(studentId));
+            }
         }
-        log.info("Массовое удаление студентов завершено: deletedCount={}", count);
+
+        log.info("Массовое удаление завершено: deletedCount={}", count);
         return new DeletedUsersResponse(count);
     }
 
@@ -126,14 +133,14 @@ public class AdminUserService {
     }
 
     private UserAccount getById(UUID id) {
-        return userAccountRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("User with id '" + id + "' was not found"));
+        return userAccountRepository.findById(id).orElseThrow(() ->
+                new EntityNotFoundException("User with id '" + id + "' was not found"));
     }
 
     private UserAccount getCurrentUser() {
         String email = SecurityContextHolder.getContext().getAuthentication().getName();
-        return userAccountRepository.findByEmail(email)
-                .orElseThrow(() -> new EntityNotFoundException("Current user was not found"));
+        return userAccountRepository.findByEmail(email).orElseThrow(() ->
+                new EntityNotFoundException("Current user was not found"));
     }
 
     private UserSummaryResponse toSummary(UserAccount user) {
@@ -144,7 +151,6 @@ public class AdminUserService {
                 user.getLastName(),
                 user.getRole(),
                 user.isEnabled(),
-                user.getCreatedAt()
-        );
+                user.getCreatedAt());
     }
 }

@@ -1,5 +1,6 @@
 package com.training.authservice.kafka;
 
+import com.training.authservice.event.UserDeletedEvent;
 import com.training.authservice.event.UserProfileUpdatedEvent;
 import com.training.authservice.event.UserRegisteredEvent;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +21,9 @@ public class UserEventProducer {
 
     @Value("${app.kafka.topics.user-profile-updated}")
     private String userProfileUpdatedTopic;
+
+    @Value("${app.kafka.topics.user-deleted}")
+    private String userDeletedTopic;
 
     public void sendUserRegisteredEvent(UserRegisteredEvent event) {
         log.info("Отправка UserRegisteredEvent для userId={}", event.userId());
@@ -50,6 +54,19 @@ public class UserEventProducer {
                         log.info("UserProfileUpdatedEvent успешно отправлено, userId={}", event.userId());
                     } else {
                         log.error("Ошибка отправки UserProfileUpdatedEvent, userId={}", event.userId(), ex);
+                    }
+                });
+    }
+
+    public void sendUserDeletedEvent(UserDeletedEvent event) {
+        log.info("Отправка UserDeletedEvent для userId={}", event.userId());
+
+        kafkaTemplate.send(userDeletedTopic, event.userId().toString(), event)
+                .whenComplete((result, ex) -> {
+                    if (ex == null) {
+                        log.info("UserDeletedEvent успешно отправлено, userId={}", event.userId());
+                    } else {
+                        log.error("Ошибка отправки UserDeletedEvent, userId={}", event.userId(), ex);
                     }
                 });
     }
