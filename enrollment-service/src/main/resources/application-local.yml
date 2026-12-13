@@ -3,8 +3,10 @@ spring:
     url: jdbc:postgresql://localhost:5435/enrollment_db
     username: postgres
     password: postgres
+
   kafka:
     bootstrap-servers: localhost:9092
+
   cloud:
     openfeign:
       client:

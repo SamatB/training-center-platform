@@ -42,10 +42,9 @@ public class SecurityConfig {
                                 "/api/auth/login",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
-                                "/v3/api-docs/**"
-                        ).permitAll()
-                        .requestMatchers(
-                                "/api/internal/admin/notification-recipients"
+                                "/v3/api-docs/**",
+                                "/api/internal/admin/notification-recipients",
+                                "/api/auth/internal/users/**"
                         ).permitAll()
                         .requestMatchers("/api/auth/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()

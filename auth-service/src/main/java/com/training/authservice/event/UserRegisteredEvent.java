@@ -7,7 +7,5 @@ public record UserRegisteredEvent(
         String firstName,
         String lastName,
         String email
-
 ) {
-
 }

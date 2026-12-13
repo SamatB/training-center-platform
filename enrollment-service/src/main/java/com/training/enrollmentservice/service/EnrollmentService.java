@@ -1,4 +1,5 @@
 package com.training.enrollmentservice.service;
+
 import com.training.enrollmentservice.client.CourseClient;
 import com.training.enrollmentservice.client.UserClient;
 import com.training.enrollmentservice.dto.request.EnrollmentRequest;
@@ -16,6 +17,7 @@ import com.training.enrollmentservice.dto.response.UserResponse;
 import org.springframework.stereotype.Service;
 import lombok.extern.slf4j.Slf4j;
 import feign.FeignException;
+
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;

@@ -1,0 +1,8 @@
+databaseChangeLog:
+  - changeSet:
+      id: drop-teacher-name
+      author: student
+      changes:
+        - dropColumn:
+            tableName: courses
+            columnName: teacher_name

@@ -1,6 +1,8 @@
 package com.training.courseservice.service;
 
+import com.training.courseservice.client.AuthClient;
 import com.training.courseservice.dto.request.CourseRequest;
+import com.training.courseservice.dto.response.AuthUserResponse;
 import com.training.courseservice.dto.response.CourseResponse;
 import com.training.courseservice.entity.Course;
 import com.training.courseservice.exception.CourseNotFoundException;
@@ -16,11 +18,17 @@ import java.util.UUID;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class CourseService {
 
     private final CourseRepository courseRepository;
     private final CourseMapper courseMapper;
+    private final AuthClient authClient;
+
+    public CourseService(CourseRepository courseRepository, CourseMapper courseMapper, AuthClient authClient) {
+        this.courseRepository = courseRepository;
+        this.courseMapper = courseMapper;
+        this.authClient = authClient;
+    }
 
     public CourseResponse createCourse(CourseRequest request) {
         log.info("Создание курса: {}", request.getTitle());
@@ -102,8 +110,6 @@ public class CourseService {
 
         course.setTitle(request.getTitle());
         course.setDescription(request.getDescription());
-        course.setTeacherId(request.getTeacherId());
-        course.setTeacherName(request.getTeacherName());
         course.setDurationHours(request.getDurationHours());
         course.setPrice(request.getPrice());
         course.setActive(request.getActive());
@@ -133,5 +139,43 @@ public class CourseService {
         courseRepository.deleteById(id);
 
         log.info("Курс с id: {} успешно удалён", id);
+    }
+
+    public CourseResponse assignTeacher(UUID courseId, UUID teacherId) {
+        log.info("Получен запрос на назначение преподавателя id: {} на курс id: {}", teacherId, courseId);
+
+        Course course = courseRepository.findById(courseId)
+                .orElseThrow(() -> new CourseNotFoundException("Курс с id " + courseId + " не найден"));
+
+        AuthUserResponse teacher = validateTeacher(teacherId);
+        log.info("Пользователь id: {} имеет роль TEACHER", teacherId);
+
+        course.setTeacherId(teacher.id());
+        Course saved = courseRepository.save(course);
+
+        log.info("Преподаватель id: {} успешно назначен на курс id: {}", teacherId, courseId);
+
+        return courseMapper.toResponse(saved);
+    }
+
+    private AuthUserResponse validateTeacher(UUID teacherId) {
+
+        log.info("Проверка пользователя id: {} через auth-service", teacherId);
+
+        AuthUserResponse user = authClient.getUserById(teacherId);
+
+        if (!"TEACHER".equals(user.role())) {
+            log.warn("Пользователь id: {} не имеет роль TEACHER", teacherId);
+
+            throw new IllegalArgumentException("Пользователь не является преподавателем");
+        }
+
+        if (!user.enabled()) {
+            log.warn("Преподаватель id: {} заблокирован", teacherId);
+
+            throw new IllegalArgumentException("Преподаватель заблокирован");
+        }
+
+        return user;
     }
 }
