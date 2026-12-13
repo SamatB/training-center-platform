@@ -41,3 +41,4 @@ app:
     topics:
       user-registered: user.registered
       user-profile-updated: user.profile.updated
+      user-deleted: user.deleted

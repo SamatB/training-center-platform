@@ -6,6 +6,7 @@ import com.training.authservice.dto.response.AuthResponse;
 import com.training.authservice.dto.response.ProfileUpdateResponse;
 import com.training.authservice.dto.response.UserAccountResponse;
 import com.training.authservice.entity.UserAccount;
+import com.training.authservice.event.UserDeletedEvent;
 import com.training.authservice.event.UserProfileUpdatedEvent;
 import com.training.authservice.exception.EntityAlreadyExistsException;
 import com.training.authservice.exception.EntityNotFoundException;
@@ -24,6 +25,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -37,9 +39,7 @@ public class AuthService {
     private final UserEventProducer userEventProducer;
 
     public AuthResponse login(@Valid LoginRequest request) {
-        Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.email(), request.password())
-        );
+        Authentication authentication = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(request.email(), request.password()));
 
         UserAccount user = (UserAccount) authentication.getPrincipal();
         String token = jwtService.generateAccessToken(user);
@@ -56,16 +56,10 @@ public class AuthService {
     public ProfileUpdateResponse updateCurrentUser(UpdateProfileRequest request) {
         UserAccount user = getCurrentUserAccount();
 
-        boolean emailChanged =
-                !user.getEmail().equalsIgnoreCase(request.email());
+        boolean emailChanged = !user.getEmail().equalsIgnoreCase(request.email());
 
         if (emailChanged && userAccountRepository.existsByEmail(request.email())) {
-            throw new EntityAlreadyExistsException(
-                    String.format(
-                            "Пользователь с электронной почтой '%s' уже существует",
-                            request.email()
-                    )
-            );
+            throw new EntityAlreadyExistsException(String.format("Пользователь с электронной почтой '%s' уже существует", request.email()));
         }
 
         user.setFirstName(request.firstName());
@@ -76,34 +70,25 @@ public class AuthService {
         UserAccount savedUser = userAccountRepository.save(user);
 
 
-        log.info(
-                "Профиль пользователя успешно обновлён: userId={}",
-                savedUser.getId()
-        );
+        log.info("Профиль пользователя успешно обновлён: userId={}", savedUser.getId());
 
-        UserProfileUpdatedEvent event = new UserProfileUpdatedEvent(
-                savedUser.getId(),
-                savedUser.getFirstName(),
-                savedUser.getLastName(),
-                savedUser.getEmail()
-        );
+        UserProfileUpdatedEvent event = new UserProfileUpdatedEvent(savedUser.getId(), savedUser.getFirstName(), savedUser.getLastName(), savedUser.getEmail());
         userEventProducer.sendUserProfileUpdatedEvent(event);
 
         String newAccessToken = jwtService.generateAccessToken(savedUser);
 
-        return new ProfileUpdateResponse(
-                mapper.toResponse(savedUser),
-                newAccessToken,
-                "Bearer"
-        );
+        return new ProfileUpdateResponse(mapper.toResponse(savedUser), newAccessToken, "Bearer");
     }
 
     @Transactional
     public void deleteCurrentUser() {
         UserAccount user = getCurrentUserAccount();
+        UUID userId = user.getId();
         userAccountRepository.delete(user);
         SecurityContextHolder.clearContext();
-        log.info("Учётная запись пользователя удалена: userId={}", user.getId());
+        log.info("Учётная запись пользователя удалена: userId={}", userId);
+
+        userEventProducer.sendUserDeletedEvent(new UserDeletedEvent(userId));
     }
 
     private UserAccount getCurrentUserAccount() {
@@ -114,7 +99,6 @@ public class AuthService {
         }
 
         String email = authentication.getName();
-        return userAccountRepository.findByEmail(email)
-                .orElseThrow(() -> new EntityNotFoundException("Текущий пользователь не найден"));
+        return userAccountRepository.findByEmail(email).orElseThrow(() -> new EntityNotFoundException("Текущий пользователь не найден"));
     }
 }
