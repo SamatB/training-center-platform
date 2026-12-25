@@ -1,5 +1,4 @@
 package com.training.notificationservice.kafka;
-
 import com.training.notificationservice.client.AuthClient;
 import com.training.notificationservice.client.CourseClient;
 import com.training.notificationservice.client.UserClient;
@@ -13,21 +12,15 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
 import java.util.List;
 import java.util.UUID;
-
-
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-
 class EnrollmentCreatedListenerTest {
-
-
 
     @Mock
     private UserClient userClient;
@@ -39,7 +32,7 @@ class EnrollmentCreatedListenerTest {
     private AuthClient authClient;
 
     @Mock
-   private NotificationService notificationService;
+    private NotificationService notificationService;
 
     @InjectMocks
     private EnrollmentCreatedListener listener;
@@ -78,6 +71,5 @@ class EnrollmentCreatedListenerTest {
         verify(notificationService).sendEmail(eq("teacher@test.com"), anyString(), anyString());
         verify(notificationService).sendEmail(eq("admin@test.com"), anyString(), anyString());
 
-
     }
-    }
+}
