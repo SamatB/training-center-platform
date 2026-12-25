@@ -76,7 +76,11 @@ public class EnrollmentCreatedListener {
         log.info("Уведомление преподавателю id: {} успешно отправлено", teacher.id());
     }
 
-    private void notifyAdmins(EnrollmentCreatedEvent event, UserResponse student, CourseResponse course) {
+    private void notifyAdmins(
+            EnrollmentCreatedEvent event,
+            UserResponse student,
+            CourseResponse course
+    ) {
         log.info("Получение пользователей с ролью ADMIN из auth-service");
         List<AdminNotificationRecipientResponse> admins = authClient.getAdminRecipients();
 
