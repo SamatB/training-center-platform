@@ -24,13 +24,10 @@ class EnrollmentCreatedListenerTest {
 
     @Mock
     private UserClient userClient;
-
     @Mock
     private CourseClient courseClient;
-
     @Mock
     private AuthClient authClient;
-
     @Mock
     private NotificationService notificationService;
 
