@@ -15,7 +15,7 @@ public record PaymentCreateRequest(
         UUID userId,
 
         @NotNull(message = "Сумма не должна быть пустой")
-        @DecimalMin(value = "0.01", message = "Сумма должна быть больше нуля")
+        @DecimalMin(value = "0.00", message = "Сумма не может быть отрицательной")
         BigDecimal amount,
 
         @Pattern(
